@@ -1,6 +1,22 @@
-# Algo Trading Platform — Documentation Handoff
+# Algo Trading Platform
 
-This directory contains the planning context and implementation specification from the ChatGPT discussion on 29 December 2026. It is a documentation starter bundle, not a working application, a trading strategy recommendation, or authorization to use market data commercially.
+A private, paper-only algorithmic trading research platform for Indian equities. **Phase 0 (foundation) is built:** accounts, sessions, tenant isolation and the app shell. There is no market data, strategy, simulation or broker functionality yet.
+
+Quick start (details in [Local setup](docs/SETUP.md)):
+
+```powershell
+Copy-Item .env.example .env
+```
+
+```powershell
+docker compose up -d --build --wait
+```
+
+Then open http://localhost:5173.
+
+# Documentation Handoff
+
+This directory contains the planning context and implementation specification from the ChatGPT discussion on 29 December 2026. It is not a trading strategy recommendation, or authorization to use market data commercially.
 
 ## Use with Claude Code
 
@@ -24,6 +40,7 @@ When Phase 0 is verified, supply the relevant Phase 1 API docs, approve that pha
 |---|---|
 | [CLAUDE.md](CLAUDE.md) | Concise instructions and non-negotiable implementation constraints |
 | [Project context](docs/PROJECT_CONTEXT.md) | Product decisions, seven modules, user workflows, scope and compliance boundaries |
+| [Local setup](docs/SETUP.md) | Run, test and develop the application; rules for new code |
 | [Architecture](docs/ARCHITECTURE.md) | Stack, boundaries, event flow, storage and data contracts |
 | [Development roadmap](docs/DEVELOPMENT_ROADMAP.md) | Detailed Phase 0–11 tasks, owner input/doc gates and acceptance |
 | [Strategy engine](docs/STRATEGY_ENGINE.md) | Rule DSL, validation, state, deployment, evaluator and idempotency |
@@ -36,4 +53,4 @@ When Phase 0 is verified, supply the relevant Phase 1 API docs, approve that pha
 ## Initial milestone
 Foundation only. Phase 1 follows after approval and owner-supplied current Angel One documentation. Build personal paper simulation first, with a SaaS-ready architecture. Never implement real broker execution until the future phase is separately approved. Actual commercial data rights and Indian regulatory model still require clarification; use synthetic or appropriately authorized data for development.
 
-No actual provider API credentials, codebase or verified implementation are included.
+No provider API credentials are included.

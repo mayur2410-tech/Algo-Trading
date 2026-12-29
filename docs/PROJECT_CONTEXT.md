@@ -1,7 +1,7 @@
 # Project Context and Product Requirements
 
 **Planning baseline:** 29 December 2026 (IST)  
-**Status:** Architecture and roadmap approved for planning; implementation not started or verified by this handoff.  
+**Status:** Architecture and roadmap approved for planning; Phase 0 implemented; see the roadmap for phase status.  
 **Purpose:** Transfer the substance of the design discussion into a repository-ready source of truth for Claude Code.
 
 ## 1. Product vision

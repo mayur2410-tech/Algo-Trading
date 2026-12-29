@@ -1,7 +1,7 @@
 # Development Roadmap — Phase-by-Phase Build Plan
 
 ## How to use this roadmap
-Every phase is an independently testable milestone. Do not implement the next phase until the owner approves the current phase after reviewing the tests and behavior. Mark each phase as NOT STARTED, IN PROGRESS, BLOCKED or VERIFIED with evidence. The baseline is NOT STARTED for every phase; this handoff does not claim a working codebase.
+Every phase is an independently testable milestone. Do not implement the next phase until the owner approves the current phase after reviewing the tests and behavior. Mark each phase as NOT STARTED, IN PROGRESS, BLOCKED or VERIFIED with evidence. Current status: **Phase 0 VERIFIED (2026-12-29), awaiting owner acceptance; Phases 1–11 NOT STARTED.**
 
 Start with a private, paper-only environment and synthetic fixtures. Confirm permissions for any real market data used in private development. Public SaaS and live broker orders require separate release approvals. All date/time examples are IST unless specified; store UTC internally.
 
@@ -42,6 +42,8 @@ Start with a private, paper-only environment and synthetic fixtures. Confirm per
 - Backend tests and frontend production build pass.
 - No broker credentials, order APIs or external data dependencies.
 - Phase 0 demo runs from a clean checkout.
+
+**Verification evidence (2026-12-29):** backend tests on real PostgreSQL and Redis (`backend/tests`), frontend tests and production build, and a run from a fresh clone with empty databases. Commands are in [SETUP.md](SETUP.md). Registration was added at the owner's request.
 
 **Owner input:** confirm technology stack, authentication preference, product name, repository/root and any design preferences. No Angel One secrets yet.
 
