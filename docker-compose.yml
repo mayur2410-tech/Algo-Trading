@@ -75,6 +75,25 @@ services:
       retries: 12
     restart: unless-stopped
 
+  # Only this service receives Angel One credentials: docker compose run --rm angel-one status
+  angel-one:
+    profiles: ["angel-one"]
+    build: { context: ./backend, target: runtime }
+    environment:
+      <<: *api-env
+      ANGEL_ONE_LIVE_ENABLED: ${ANGEL_ONE_LIVE_ENABLED:-false}
+      ANGEL_ONE_API_KEY: ${ANGEL_ONE_API_KEY:-}
+      ANGEL_ONE_CLIENT_CODE: ${ANGEL_ONE_CLIENT_CODE:-}
+      ANGEL_ONE_ENCRYPTION_KEY: ${ANGEL_ONE_ENCRYPTION_KEY:-}
+      ANGEL_ONE_LOCAL_IP: ${ANGEL_ONE_LOCAL_IP:-}
+      ANGEL_ONE_PUBLIC_IP: ${ANGEL_ONE_PUBLIC_IP:-}
+      ANGEL_ONE_MAC_ADDRESS: ${ANGEL_ONE_MAC_ADDRESS:-}
+    entrypoint: ["python", "-m", "app.market_data.angel_one"]
+    command: ["--help"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: "no"
+
   web:
     build: { context: ./frontend }
     ports: ["127.0.0.1:${WEB_PORT:-5173}:8080"]

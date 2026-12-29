@@ -53,7 +53,10 @@ async def running_app(settings: Settings, database: None) -> AsyncIterator[FastA
 async def app(running_app: FastAPI, settings: Settings) -> AsyncIterator[FastAPI]:
     async with running_app.state.engine.begin() as connection:
         await connection.execute(
-            text("TRUNCATE users, tenants, audit_events, instruments, import_runs CASCADE")
+            text(
+                "TRUNCATE users, tenants, audit_events, instruments, import_runs,"
+                " instrument_syncs, provider_sessions CASCADE"
+            )
         )
     await running_app.state.redis.flushdb()
     yield running_app

@@ -12,11 +12,13 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    LargeBinary,
     MetaData,
     Numeric,
     String,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -127,7 +129,16 @@ class AuditEvent(Base):
 class InstrumentRow(Base):
     __tablename__ = "instruments"
     __table_args__ = (
-        UniqueConstraint("source", "exchange", "symbol"),
+        # A symbol can be reused after the earlier instrument is gone.
+        Index(
+            "uq_instruments_active_symbol",
+            "source",
+            "exchange",
+            "symbol",
+            unique=True,
+            postgresql_where=text("active"),
+        ),
+        UniqueConstraint("source", "provider_token"),
         CheckConstraint("tick_size > 0 AND lot_size >= 1", name="sizes_positive"),
     )
 
@@ -139,6 +150,9 @@ class InstrumentRow(Base):
     tick_size: Mapped[Decimal] = mapped_column(Numeric)
     lot_size: Mapped[int]
     closing_auction: Mapped[bool]
+    provider_token: Mapped[str | None] = mapped_column(String(20))  # the provider's own ID
+    active: Mapped[bool] = mapped_column(default=True, server_default="true")
+    followed: Mapped[bool] = mapped_column(default=False, server_default="false")
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
@@ -223,3 +237,28 @@ class ImportDay(Base):
     conflicts: Mapped[list[datetime]] = mapped_column(ARRAY(DateTime(timezone=True)))
     calendar_version: Mapped[str] = mapped_column(String(80))
     checked_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class InstrumentSync(Base):
+    __tablename__ = "instrument_syncs"
+    __table_args__ = (Index(None, "source", "synced_at"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    source: Mapped[str] = mapped_column(String(80))
+    synced_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    file_sha256: Mapped[str] = mapped_column(String(64))
+    total: Mapped[int]
+    added: Mapped[int]
+    changed: Mapped[int]
+    gone: Mapped[int]
+
+
+class ProviderSession(Base):
+    """The owner's login at a data provider. The web API does not hold the key to read it."""
+
+    __tablename__ = "provider_sessions"
+
+    source: Mapped[str] = mapped_column(String(80), primary_key=True)
+    encrypted_tokens: Mapped[bytes] = mapped_column(LargeBinary)
+    expires_at: Mapped[datetime]
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
