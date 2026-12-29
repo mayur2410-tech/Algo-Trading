@@ -107,7 +107,7 @@ From 3 August 2026, eligible stocks stopped normal trading at 15:15. From 7 Dece
 - Whether historical candles include auction trades after 15:30, and what is returned for a minute without trades.
 
 ## Login and stock list (Phase 1B)
-**Status: built and tested with made-up responses. Never run against Angel One.** Code is in `backend/app/market_data/angel_one/`.
+**Status: verified live on 2026-12-29 (login, profile, stock list, logout).** Token refresh and the error cases are tested with made-up responses only. Code is in `backend/app/market_data/angel_one/`.
 
 ### Safety
 - Only five addresses can be reached: login, token refresh, profile, logout and the instrument file. Every other request, including every order address, is refused before it leaves. The login token itself could place orders, so never use it outside this code.
@@ -136,15 +136,20 @@ Each starts with `docker compose run --rm angel-one`.
 - A file is refused if an NSE share in it cannot be read, a token or symbol repeats, it has under 500 shares, or over 10% fewer than we hold.
 - Shares missing from the file are marked as no longer listed, never deleted.
 
-### Live check (approved 2026-12-29, not finished)
-1. Done: the owner allowed live credentials for market data login only.
-2. The owner creates the API key, preferably without a static IP, and fills in the `ANGEL_ONE_*` lines of `.env`. Never in chat.
-3. Set `ANGEL_ONE_LIVE_ENABLED=true`, then run `check`.
-4. Compare with these assumptions, which the documentation does not settle:
-   - shares are marked `NSE` or `nse_cm` and end in `-EQ`;
-   - `tick_size` is in paise, and every share has `is_cas_enabled`;
-   - token refresh needs the current token in `Authorization`;
-   - how a wrong PIN is reported, and whether the file contains exchange test symbols.
+### Live check (2026-12-29)
+The owner allowed live credentials for market data login only and typed them personally. One login, one download and one confirmed logout.
+
+- The file held 2,865 NSE `-EQ` entries, all readable, with unique tokens and symbols; 218 take part in the closing auction.
+- 22 of them were exchange test shares (`...NSETEST`), which are now left out.
+- `tick_size` is in paise: RELIANCE is 0.10 and MRF 5.00 rupees.
+- The profile did not name exchanges as `NSE` and `BSE` like the documentation. The names are now shown as sent; the next login will tell what they are.
+- The Add App form requires a redirect URL and a static IP. It also asks the owner to confirm that no third-party algo provider will use the app, so **this key must never serve other users**.
+- Not seen live: token refresh, a refused login, rate limits.
+
+### Login for other users (open)
+- Limits count per client code, so each user would need their own Angel One login.
+- The documented login page redirects only for old API keys, according to a [forum admin](https://smartapi.angelone.in/smartapi/forum/topic/5410/redirection-to-undefined-after-logging-in) in March 2026. Its `state` value was also reported missing.
+- Do not build this before Angel One answers in writing. The alternative is a licensed data supplier.
 
 ### Draft NSE calendar, for the owner to check
 `data/nse_calendar.json` covers 2026 and 2027 and is **not used by anything yet**. The circulars could not be opened directly; dates come from a search index of them.

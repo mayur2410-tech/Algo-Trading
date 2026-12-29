@@ -1,6 +1,6 @@
 # Market Data Module
 
-Status: Phases 1A and 1C, **verified on synthetic data only**. Angel One login and stock list (1B) are built but switched off; see [ANGEL_ONE.md](integrations/ANGEL_ONE.md#login-and-stock-list-phase-1b). No live feed or background worker. Code is in `backend/app/market_data/`.
+Status: Phases 1A and 1C, **verified on synthetic data only**. Angel One login and stock list (1B) are verified live, without candles; see [ANGEL_ONE.md](integrations/ANGEL_ONE.md#login-and-stock-list-phase-1b). No live feed or background worker. Code is in `backend/app/market_data/`.
 
 | File | Contains |
 |---|---|
@@ -87,7 +87,7 @@ There are no daily candles yet: an official daily close is not the last 1-minute
 4. Subclass `ProviderContract` from `backend/tests/provider_contract.py` and make it pass using recorded fixtures.
 
 ## Left for later subphases
-- **1B:** the live check, and the owner's review of the draft NSE calendar
+- **1B:** the owner's review of the draft NSE calendar
 - **Next, needs approval:** real candles from Angel One
 - **1D:** real live feed, reconnect and backoff, reconciliation of provisional candles, stale-feed detection and events
 
