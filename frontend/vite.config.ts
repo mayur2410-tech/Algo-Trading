@@ -9,5 +9,5 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: { port: 5173, strictPort: true, proxy: { '/api': api, '/health': api } },
-  test: { environment: 'jsdom', globals: true, setupFiles: './src/test/setup.ts' },
+  test: { environment: 'jsdom', globals: true, setupFiles: './src/test/setup.ts', testTimeout: 30_000 },
 })

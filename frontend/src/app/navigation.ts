@@ -36,7 +36,7 @@ export const NAVIGATION: { heading?: string; items: NavItem[] }[] = [
     heading: 'Account',
     items: [
       { label: 'AI assistant', icon: Bot, phase: 9 },
-      { label: 'Broker connections', icon: Link2, phase: 11 },
+      { label: 'Brokers', icon: Link2, phase: 11 },
       { label: 'Settings', icon: Settings, to: '/settings' },
     ],
   },
