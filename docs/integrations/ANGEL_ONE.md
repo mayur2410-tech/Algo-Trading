@@ -57,7 +57,7 @@ The docs describe authenticated connection, subscribe/unsubscribe, heartbeat and
 WebSocket feed updates may not contain every exchange trade. Do not conflate quote, LTP, cumulative day volume, day high/low and true individual minute OHLCV. Confirm feed mode; reconcile local bars with provider historical final bars. Recover missing bars, deduplicate and classify late updates. Stop/flag stale evaluations.
 
 ## Findings from the official documentation
-All 20 pages under https://smartapi.angelone.in/docs were read on 2026-12-29. **Nothing here has been tested against the API.** No login was made. Recheck before 1B.
+All 20 pages under https://smartapi.angelone.in/docs were read on 2026-12-29. **Nothing here has been tested against the API.** No login was made. Recheck during the live check.
 
 ### Size of the API
 37 REST endpoints, 2 WebSocket feeds (live prices, order status) and 1 daily instrument file. Paper trading needs only login, tokens, logout, historical candles, live quotes, the instrument file and the price feed.
@@ -102,9 +102,63 @@ From 3 August 2026, eligible stocks stopped normal trading at 15:15. From 7 Dece
 - Paper positions still open at 14:00 need a rule from the owner.
 
 ### Not settled by the documentation
-- **Candle delay.** No figure is given. Forum users report from about 5 seconds to over a minute. Measure it in 1B; the importer currently waits 2 minutes.
+- **Candle delay.** No figure is given. Forum users report from about 5 seconds to over a minute. Measure it when real candles are connected; the importer currently waits 2 minutes.
 - **Permission** to store the data, show it to other users or send it to an AI provider. Get this in writing before any use beyond private testing.
 - Whether historical candles include auction trades after 15:30, and what is returned for a minute without trades.
+
+## Login and stock list (Phase 1B)
+**Status: built and tested with made-up responses. Never run against Angel One.** Code is in `backend/app/market_data/angel_one/`.
+
+### Safety
+- Only five addresses can be reached: login, token refresh, profile, logout and the instrument file. Every other request, including every order address, is refused before it leaves. The login token itself could place orders, so never use it outside this code.
+- Nothing is sent while `ANGEL_ONE_LIVE_ENABLED` is `false`, the default.
+- The PIN and one-time code are typed for each login and never stored. A login is sent once and never repeated automatically.
+- Tokens are encrypted in `provider_sessions` and removed at logout. Expired tokens are refused, and removed the next time the session is used.
+- Only the `angel-one` command receives the credentials; the web API does not.
+- Angel One is not in `sources.py`, so its shares are not visible in the web app.
+
+### Commands
+Each starts with `docker compose run --rm angel-one`.
+
+| Command | Does |
+|---|---|
+| `new-key` | Prints an encryption key for `.env` |
+| `login` / `logout` | Starts or ends today's session |
+| `status` | Shows whether there is a session; `--check` also asks Angel One |
+| `sync` | Updates the list of NSE shares |
+| `follow SYMBOL ...` / `unfollow SYMBOL ...` | Chooses up to 30 shares |
+| `followed` | Shows the chosen shares |
+
+### How the list stays correct
+- Our instrument ID never changes. Angel One's token and the symbol are only properties of it.
+- When a token gets another symbol, or a symbol another token, `sync` stops and changes nothing. Answer with `--same TOKEN` or `--different TOKEN`.
+- A file is refused if an NSE share in it cannot be read, a token or symbol repeats, it has under 500 shares, or over 10% fewer than we hold.
+- Shares missing from the file are marked as no longer listed, never deleted.
+
+### Live check (needs separate approval)
+1. The owner allows live credentials for market data login only.
+2. The owner creates the API key, preferably without a static IP, and fills in the `ANGEL_ONE_*` lines of `.env`. Never in chat.
+3. Set `ANGEL_ONE_LIVE_ENABLED=true`, then run `login`, `status --check`, `sync` and `logout`.
+4. Compare with these assumptions, which the documentation does not settle:
+   - shares are marked `NSE` or `nse_cm` and end in `-EQ`;
+   - `tick_size` is in paise, and every share has `is_cas_enabled`;
+   - token refresh needs the current token in `Authorization`;
+   - how a wrong PIN is reported, and whether the file contains exchange test symbols.
+
+### Draft NSE calendar, for the owner to check
+`data/nse_calendar.json` covers 2026 and 2027 and is **not used by anything yet**. The circulars could not be opened directly; dates come from a search index of them.
+
+| Dates | Source |
+|---|---|
+| 2026: 26 Jan, 3 Mar, 26 Mar, 31 Mar, 3 Apr, 14 Apr, 1 May, 28 May, 26 Jun, 14 Sep, 2 Oct, 20 Oct, 10 Nov, 24 Nov, 25 Dec | [NSE/CMTR/71775](https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf) |
+| 2026: 15 Jan added | [NSE/CMTR/72260](https://nsearchives.nseindia.com/content/circulars/CMTR72260.pdf) |
+| 2026: Sunday 1 Feb open, 09:15 to 15:30 | [NSE/CMTR/72349](https://nsearchives.nseindia.com/content/circulars/CMTR72349.pdf) |
+| 2026: Sunday 8 Nov open, 14:20 to 15:30 (closing-auction shares to 15:15) | **News reports only**; check [NSE/CMTR/76941](https://nsearchives.nseindia.com/content/circulars/CMTR76941.pdf) |
+| 2027: 26 Jan, 10 Mar, 22 Mar, 26 Mar, 14 Apr, 15 Apr, 19 Apr, 17 May, 16 Jun, 29 Oct | [NSE/CMTR/78111](https://nsearchives.nseindia.com/content/circulars/CMTR78111.pdf) |
+| Closing-auction shares stop at 15:15 from 3 Aug 2026 | Start date from [news reports](https://newsonair.gov.in/nse-to-introduce-new-method-for-closing-price-discovery-through-closing-auction-session-from-tomorrow/) |
+| Back to 15:30 from 7 Dec 2026 | [NSE/CMTR/77754](https://nsearchives.nseindia.com/content/circulars/CMTR77754.pdf) |
+
+The Diwali session on 29 October 2027 is missing because NSE has not announced its times.
 
 ## Required documentation for Phase 1
 - [x] Authentication, session lifetime and headers.

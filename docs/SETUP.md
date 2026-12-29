@@ -38,6 +38,7 @@ If a port is taken, change it in `.env`.
 | Stop, keep data | `docker compose down` |
 | Stop and **delete all local data** | `docker compose down -v` |
 | Apply migrations by hand | `docker compose run --rm migrate` |
+| Angel One login and stock list | See [Commands](integrations/ANGEL_ONE.md#commands) |
 | Import test candles | See [Importing](MARKET_DATA.md#importing) |
 
 ## Checks

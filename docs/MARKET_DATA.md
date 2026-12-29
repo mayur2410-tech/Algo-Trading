@@ -1,6 +1,6 @@
 # Market Data Module
 
-Status: Phases 1A and 1C, **verified on synthetic data only**. No live feed, background worker or external connection. Code is in `backend/app/market_data/`.
+Status: Phases 1A and 1C, **verified on synthetic data only**. Angel One login and stock list (1B) are built but switched off; see [ANGEL_ONE.md](integrations/ANGEL_ONE.md#login-and-stock-list-phase-1b). No live feed or background worker. Code is in `backend/app/market_data/`.
 
 | File | Contains |
 |---|---|
@@ -14,6 +14,7 @@ Status: Phases 1A and 1C, **verified on synthetic data only**. No live feed, bac
 | `importer.py`, `cli.py` | Import into PostgreSQL, and the operator command |
 | `aggregation.py` | Larger candles built from 1-minute candles |
 | `reader.py` | Pages of stored candles with their gaps |
+| `angel_one/` | Angel One login and stock list |
 
 ## Rules
 - **Candles** are identified by open time; close time is exclusive. Times are UTC. Prices are decimals, and floats are refused.
@@ -59,6 +60,8 @@ Add `--symbols SYN-ALPHA,SYN-BRAVO` for some instruments, or `--refresh` to ask 
 | `replaced_candles` | Earlier versions |
 | `import_runs` | One row per import, with its result |
 | `import_days` | How far each day was requested, what was missing or disputed |
+| `instrument_syncs` | One row per stock list update |
+| `provider_sessions` | Encrypted provider login |
 
 ## Reading
 Both routes need a signed-in user and only read.
@@ -84,7 +87,8 @@ There are no daily candles yet: an official daily close is not the last 1-minute
 4. Subclass `ProviderContract` from `backend/tests/provider_contract.py` and make it pass using recorded fixtures.
 
 ## Left for later subphases
-- **1B:** Angel One login, instrument master, provider token mapping, request pacing and an official holiday calendar
+- **1B:** the live check, and the owner's review of the draft NSE calendar
+- **Next, needs approval:** real candles from Angel One
 - **1D:** real live feed, reconnect and backoff, reconciliation of provisional candles, stale-feed detection and events
 
 The interface may change slightly once real responses have been recorded.
