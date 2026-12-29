@@ -52,7 +52,9 @@ async def running_app(settings: Settings, database: None) -> AsyncIterator[FastA
 @pytest.fixture
 async def app(running_app: FastAPI, settings: Settings) -> AsyncIterator[FastAPI]:
     async with running_app.state.engine.begin() as connection:
-        await connection.execute(text("TRUNCATE users, tenants, audit_events CASCADE"))
+        await connection.execute(
+            text("TRUNCATE users, tenants, audit_events, instruments, import_runs CASCADE")
+        )
     await running_app.state.redis.flushdb()
     yield running_app
     running_app.state.settings = settings

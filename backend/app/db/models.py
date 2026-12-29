@@ -1,21 +1,24 @@
-"""Phase 0 tables: identity, tenancy, sessions, preferences and audit."""
+"""Tables for identity, tenancy, sessions, preferences, audit and shared market data."""
 
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
     MetaData,
+    Numeric,
     String,
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -115,3 +118,108 @@ class AuditEvent(Base):
     request_id: Mapped[str | None] = mapped_column(String(64))
     details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+# Market data is shared by all tenants and holds nothing tenant-specific. The API only reads
+# it; the import command is the only writer.
+
+
+class InstrumentRow(Base):
+    __tablename__ = "instruments"
+    __table_args__ = (
+        UniqueConstraint("source", "exchange", "symbol"),
+        CheckConstraint("tick_size > 0 AND lot_size >= 1", name="sizes_positive"),
+    )
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    source: Mapped[str] = mapped_column(String(80))
+    exchange: Mapped[str] = mapped_column(String(16))
+    symbol: Mapped[str] = mapped_column(String(80))
+    name: Mapped[str] = mapped_column(String(80))
+    tick_size: Mapped[Decimal] = mapped_column(Numeric)
+    lot_size: Mapped[int]
+    closing_auction: Mapped[bool]
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class _MinuteValues:
+    """Prices have no fixed scale, so the database never rounds what a provider sent."""
+
+    open: Mapped[Decimal] = mapped_column(Numeric)
+    high: Mapped[Decimal] = mapped_column(Numeric)
+    low: Mapped[Decimal] = mapped_column(Numeric)
+    close: Mapped[Decimal] = mapped_column(Numeric)
+    volume: Mapped[int] = mapped_column(BigInteger)
+    status: Mapped[str] = mapped_column(String(16))
+
+
+class CandleRow(_MinuteValues, Base):
+    """The current version of each settled 1-minute candle."""
+
+    __tablename__ = "candles"
+    __table_args__ = (
+        CheckConstraint(
+            "low > 0 AND low <= least(open, close) AND high >= greatest(open, close)",
+            name="range_possible",
+        ),
+        CheckConstraint("volume >= 0", name="volume_not_negative"),
+        CheckConstraint(
+            "(status = 'final' AND revision = 1) OR (status = 'corrected' AND revision > 1)",
+            name="settled",
+        ),
+    )
+
+    instrument_id: Mapped[str] = mapped_column(ForeignKey("instruments.id"), primary_key=True)
+    open_time: Mapped[datetime] = mapped_column(primary_key=True)
+    revision: Mapped[int]
+    stored_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ReplacedCandleRow(_MinuteValues, Base):
+    """Earlier versions, kept so that a past result can be explained."""
+
+    __tablename__ = "replaced_candles"
+
+    instrument_id: Mapped[str] = mapped_column(ForeignKey("instruments.id"), primary_key=True)
+    open_time: Mapped[datetime] = mapped_column(primary_key=True)
+    revision: Mapped[int] = mapped_column(primary_key=True)
+    stored_at: Mapped[datetime]
+    replaced_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ImportRun(Base):
+    __tablename__ = "import_runs"
+    __table_args__ = (
+        CheckConstraint("status IN ('running', 'succeeded', 'failed')", name="status_known"),
+        Index(None, "source", "started_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    source: Mapped[str] = mapped_column(String(80))
+    first_day: Mapped[date]
+    last_day: Mapped[date]
+    status: Mapped[str] = mapped_column(String(16), default="running")
+    error: Mapped[str | None] = mapped_column(String(80))
+    days: Mapped[int] = mapped_column(default=0)
+    inserted: Mapped[int] = mapped_column(default=0)
+    corrected: Mapped[int] = mapped_column(default=0)
+    unchanged: Mapped[int] = mapped_column(default=0)
+    rejected: Mapped[int] = mapped_column(default=0)
+    started_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    finished_at: Mapped[datetime | None]
+
+
+class ImportDay(Base):
+    """What was asked for, so "never imported" and "provider had nothing" stay different."""
+
+    __tablename__ = "import_days"
+
+    instrument_id: Mapped[str] = mapped_column(ForeignKey("instruments.id"), primary_key=True)
+    day: Mapped[date] = mapped_column(primary_key=True)
+    run_id: Mapped[UUID] = mapped_column(ForeignKey("import_runs.id"))
+    covered_until: Mapped[datetime]  # every minute opening before this was requested
+    missing: Mapped[int]
+    # Minutes for which the provider gave two different values under one revision.
+    conflicts: Mapped[list[datetime]] = mapped_column(ARRAY(DateTime(timezone=True)))
+    calendar_version: Mapped[str] = mapped_column(String(80))
+    checked_at: Mapped[datetime] = mapped_column(server_default=func.now())
