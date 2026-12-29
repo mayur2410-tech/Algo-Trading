@@ -1,0 +1,109 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/ibm-plex-sans';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Marigold is the only accent: green and red stay free for profit and loss later. */
+:root {
+  --background: #f3f6f5;
+  --foreground: #14211f;
+  --card: #ffffff;
+  --card-foreground: #14211f;
+  --popover: #ffffff;
+  --popover-foreground: #14211f;
+  --primary: #f0b429;
+  --primary-foreground: #1d1604;
+  --secondary: #e6ecea;
+  --secondary-foreground: #14211f;
+  --muted: #e9eeec;
+  --muted-foreground: #54655f;
+  --accent: #e6ecea;
+  --accent-foreground: #14211f;
+  --destructive: #b3261e;
+  --positive: #1b6e4b;
+  --border: #d5dedb;
+  --input: #b9c6c2;
+  --ring: #a87400;
+  --rail: #10211f;
+  --rail-foreground: #e4ecea;
+  --rail-muted: #93a8a2;
+  --rail-accent: #1d3430;
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: #0c1615;
+  --foreground: #e4ecea;
+  --card: #13211f;
+  --card-foreground: #e4ecea;
+  --popover: #172825;
+  --popover-foreground: #e4ecea;
+  --secondary: #1d302d;
+  --secondary-foreground: #e4ecea;
+  --muted: #1a2b28;
+  --muted-foreground: #9db0ab;
+  --accent: #1d302d;
+  --accent-foreground: #e4ecea;
+  --destructive: #ff8a80;
+  --positive: #6fd3a5;
+  --border: #243834;
+  --input: #3a524d;
+  --ring: #f0b429;
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans Variable', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-positive: var(--positive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-rail: var(--rail);
+  --color-rail-foreground: var(--rail-foreground);
+  --color-rail-muted: var(--rail-muted);
+  --color-rail-accent: var(--rail-accent);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
