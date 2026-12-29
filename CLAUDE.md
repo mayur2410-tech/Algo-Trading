@@ -37,4 +37,4 @@ Python 3.12+ / FastAPI, PostgreSQL, Redis and Redis Streams, Python asyncio work
 - Signals, orders and fills must be idempotent, durable, traceable and recoverable. Store immutable strategy versions with deployments. Test concurrency, partial fills and restarts.
 
 ## Starting state (2026-12-29)
-Phase 0 is implemented and verified, awaiting owner acceptance; see [Local setup](docs/SETUP.md) for commands and the rules new code must keep. No later phase has started. Request the Angel One documentation and explicit approval before Phase 1. Do not assume the supplied NSE MCP tool schemas are live-verified or that any broker API is configured.
+Phase 0 is implemented, verified and accepted by the owner; see [Local setup](docs/SETUP.md) for commands and the rules new code must keep. No later phase has started. Request the Angel One documentation and explicit approval before Phase 1. Do not assume the supplied NSE MCP tool schemas are live-verified or that any broker API is configured.

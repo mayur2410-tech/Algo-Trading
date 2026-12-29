@@ -1,7 +1,7 @@
 # Development Roadmap — Phase-by-Phase Build Plan
 
 ## How to use this roadmap
-Every phase is an independently testable milestone. Do not implement the next phase until the owner approves the current phase after reviewing the tests and behavior. Mark each phase as NOT STARTED, IN PROGRESS, BLOCKED or VERIFIED with evidence. Current status: **Phase 0 VERIFIED (2026-12-29), awaiting owner acceptance; Phases 1–11 NOT STARTED.**
+Every phase is an independently testable milestone. Do not implement the next phase until the owner approves the current phase after reviewing the tests and behavior. Mark each phase as NOT STARTED, IN PROGRESS, BLOCKED or VERIFIED with evidence. Current status: **Phase 0 VERIFIED and accepted by the owner (2026-12-29); Phases 1–11 NOT STARTED.**
 
 Start with a private, paper-only environment and synthetic fixtures. Confirm permissions for any real market data used in private development. Public SaaS and live broker orders require separate release approvals. All date/time examples are IST unless specified; store UTC internally.
 
