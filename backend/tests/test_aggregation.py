@@ -8,7 +8,8 @@ from app.market_data.aggregation import MinuteBar, Slot, build_bar, slots
 from app.market_data.clock import SimulatedClock
 from app.market_data.models import CandleStatus, Timeframe
 from app.market_data.provider import InvalidRequest
-from app.market_data.sessions import SessionCalendar, synthetic_calendar
+from app.market_data.sessions import SessionCalendar, nse_calendar, synthetic_calendar
+from app.market_data.sources import SOURCES
 from app.market_data.synthetic import INSTRUMENTS, SyntheticProvider
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -158,3 +159,31 @@ def test_missing_minutes_are_counted_and_not_filled():
 def test_a_corrected_minute_marks_the_larger_candle():
     changed = MINUTES | {OPEN: bar("100", "102", "99", "101", 10, CandleStatus.CORRECTED)}
     assert build_bar(SLOT, changed).status is CandleStatus.CORRECTED
+
+
+# --- Draft NSE calendar ---
+
+
+def test_nse_calendar_matches_the_circulars():
+    calendar = nse_calendar()
+    weekdays = [day for day in calendar.holidays if day.weekday() < 5]
+    assert len(weekdays) == len(calendar.holidays)  # the circulars list weekend dates separately
+    assert sum(day.year == 2026 for day in weekdays) == 16
+    assert sum(day.year == 2027 for day in weekdays) == 10
+    assert clocks("1h", "2026-02-01", calendar)[-1] == "15:15-15:30"  # Budget Sunday
+    assert clocks("1h", "2026-01-15", calendar) == []
+    assert clocks("1h", "2026-11-08", calendar) == ["14:20-15:20", "15:20-15:30"]
+    auction = calendar.for_instrument(AUCTION)
+    assert clocks("1h", "2026-11-08", auction) == ["14:20-15:15"]
+
+
+def test_closing_auction_exceptions_need_a_special_day():
+    with pytest.raises(ValidationError):
+        SessionCalendar.model_validate(
+            CALENDAR.model_dump(mode="json")
+            | {"closing_auction_special": {"2026-12-29": [{"open": "10:00", "close": "11:00"}]}}
+        )
+
+
+def test_the_unchecked_nse_calendar_is_not_in_use():
+    assert all("DRAFT" not in source.calendar().name for source in SOURCES.values())

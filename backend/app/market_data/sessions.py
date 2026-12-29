@@ -61,6 +61,7 @@ class SessionCalendar(BaseModel):
     special: dict[date, Annotated[list[Window], Field(min_length=1)]] = {}
     # Periods when closing-auction instruments stopped normal trading at another time.
     closing_auction_hours: tuple[DatedWindow, ...] = ()
+    closing_auction_special: dict[date, Annotated[list[Window], Field(min_length=1)]] = {}
     closing_auction: bool = False  # which kind of instrument this copy describes
 
     @model_validator(mode="after")
@@ -69,7 +70,9 @@ class SessionCalendar(BaseModel):
         for day in (*self.holidays, *self.special):
             if not self.valid_from <= day <= self.valid_to:
                 raise ValueError(f"{day} is outside the calendar's validity")
-        for windows in self.special.values():
+        if not self.closing_auction_special.keys() <= self.special.keys():
+            raise ValueError("Closing auction exceptions must be on special days")
+        for windows in (*self.special.values(), *self.closing_auction_special.values()):
             if any(a.close > b.open for a, b in pairwise(windows)):
                 raise ValueError("Special sessions must be in order and not overlap")
         if any(period.first > period.last for period in self.closing_auction_hours) or any(
@@ -99,6 +102,8 @@ class SessionCalendar(BaseModel):
             raise CalendarOutOfRange(f"{self.name} does not cover {day}")
         if day in self.special:
             windows = self.special[day]
+            if self.closing_auction:
+                windows = self.closing_auction_special.get(day, windows)
         elif day.weekday() >= 5 or day in self.holidays:
             return ()
         else:
@@ -141,5 +146,14 @@ class SessionCalendar(BaseModel):
 
 def synthetic_calendar() -> SessionCalendar:
     """Test calendar with invented holidays. Not the official NSE calendar."""
-    data = files("app.market_data").joinpath("data/synthetic_calendar.json").read_text("utf-8")
+    return _load("synthetic_calendar.json")
+
+
+def nse_calendar() -> SessionCalendar:
+    """Draft NSE calendar. Not used by any source until the owner has checked it."""
+    return _load("nse_calendar.json")
+
+
+def _load(name: str) -> SessionCalendar:
+    data = files("app.market_data").joinpath("data", name).read_text("utf-8")
     return SessionCalendar.model_validate_json(data)
