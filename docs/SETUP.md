@@ -70,6 +70,7 @@ docker compose run --rm --build -e POSTGRES_DB=algo -v ./backend:/app test alemb
 | `db/` | Models and engine |
 | `auth/` | Registration, login, sessions |
 | `tenancy/` | Verified caller identity and tenant-scoped repositories |
+| `market_data/` | Candle format, sessions, provider interface, synthetic provider ([guide](MARKET_DATA.md)) |
 | `api/` | Routes, request/response schemas, dependencies |
 
 ## Rules new code must keep

@@ -1,7 +1,7 @@
 # Development Roadmap — Phase-by-Phase Build Plan
 
 ## How to use this roadmap
-Every phase is an independently testable milestone. Do not implement the next phase until the owner approves the current phase after reviewing the tests and behavior. Mark each phase as NOT STARTED, IN PROGRESS, BLOCKED or VERIFIED with evidence. Current status: **Phase 0 VERIFIED and accepted by the owner (2026-12-29); Phases 1–11 NOT STARTED.**
+Every phase is an independently testable milestone. Do not implement the next phase until the owner approves the current phase after reviewing the tests and behavior. Mark each phase as NOT STARTED, IN PROGRESS, BLOCKED or VERIFIED with evidence. Current status: **Phase 0 VERIFIED and accepted by the owner (2026-12-29); Phase 1 IN PROGRESS (1A only); Phases 2–11 NOT STARTED.**
 
 Start with a private, paper-only environment and synthetic fixtures. Confirm permissions for any real market data used in private development. Public SaaS and live broker orders require separate release approvals. All date/time examples are IST unless specified; store UTC internally.
 
@@ -55,7 +55,7 @@ Each subphase needs its own owner approval.
 
 | Subphase | Scope | Status |
 |---|---|---|
-| 1A | Provider abstraction, normalized candles, synthetic provider | NOT STARTED, planning |
+| 1A | Provider abstraction, normalized candles, synthetic provider | VERIFIED 2026-12-29, awaiting owner acceptance; see [MARKET_DATA.md](MARKET_DATA.md) |
 | 1B | Angel One authentication and instrument master | NOT STARTED, needs owner API documentation |
 | 1C | Historical candle API, storage and timeframe aggregation | NOT STARTED |
 | 1D | Live WebSocket, candle reconciliation and recovery | NOT STARTED, needs owner API documentation |

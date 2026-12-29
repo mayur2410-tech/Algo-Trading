@@ -1,6 +1,6 @@
 # Algo Trading Platform
 
-A private, paper-only algorithmic trading research platform for Indian equities. **Phase 0 (foundation) is built:** accounts, sessions, tenant isolation and the app shell. There is no market data, strategy, simulation or broker functionality yet.
+A private, paper-only algorithmic trading research platform for Indian equities. **Phase 0 (foundation) is built:** accounts, sessions, tenant isolation and the app shell. Phase 1A adds the internal market data contracts and an offline synthetic provider, with nothing visible in the app yet. There is no real market data, strategy, simulation or broker functionality.
 
 Quick start (details in [Local setup](docs/SETUP.md)):
 
@@ -41,6 +41,7 @@ When Phase 0 is verified, supply the relevant Phase 1 API docs, approve that pha
 | [CLAUDE.md](CLAUDE.md) | Concise instructions and non-negotiable implementation constraints |
 | [Project context](docs/PROJECT_CONTEXT.md) | Product decisions, seven modules, user workflows, scope and compliance boundaries |
 | [Local setup](docs/SETUP.md) | Run, test and develop the application; rules for new code |
+| [Market data](docs/MARKET_DATA.md) | Candle format, provider interface, synthetic data and its faults |
 | [Architecture](docs/ARCHITECTURE.md) | Stack, boundaries, event flow, storage and data contracts |
 | [Development roadmap](docs/DEVELOPMENT_ROADMAP.md) | Detailed Phase 0–11 tasks, owner input/doc gates and acceptance |
 | [Strategy engine](docs/STRATEGY_ENGINE.md) | Rule DSL, validation, state, deployment, evaluator and idempotency |
