@@ -33,6 +33,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="angel-one")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("new-key", help="make an encryption key for .env")
+    commands.add_parser("check", help="log in, update the shares and log out, in one go")
     commands.add_parser("login", help="start today's session")
     commands.add_parser("logout", help="end the session")
     status = commands.add_parser("status", help="show whether there is a session")
@@ -75,6 +76,35 @@ async def run(
     print(f"{len(shares)} followed")
 
 
+async def log_in(session: AngelOneSession, ask: Callable[[str], str]) -> None:
+    print("Nothing appears while you type. Press Enter after each one.")
+    ends = await session.login(ask("PIN: "), ask("One-time code: "))
+    print(f"Logged in until {ends.astimezone(INDIA):%d %b %H:%M} India time")
+
+
+async def log_out(session: AngelOneSession) -> None:
+    if await session.logout():
+        print("Logged out")
+    else:
+        print("The session was removed here, but Angel One did not confirm. It ends at midnight")
+
+
+async def update_shares(
+    engine: AsyncEngine,
+    client: AngelOneClient,
+    same: Sequence[str] = (),
+    different: Sequence[str] = (),
+) -> None:
+    content = await client.download_instruments()
+    result = await sync_instruments(engine, content, same=same, different=different)
+    print(
+        f"{result.total} shares: {result.added} added, {result.changed} changed, "
+        f"{len(result.gone)} gone"
+    )
+    if result.followed_gone:
+        print(f"No longer listed but followed: {', '.join(result.followed_gone)}")
+
+
 async def run_with_credentials(
     args: argparse.Namespace,
     engine: AsyncEngine,
@@ -90,33 +120,24 @@ async def run_with_credentials(
     session = AngelOneSession(client, TokenStore(engine, settings), settings, clock)
     try:
         match args.command:
+            case "check":
+                await log_in(session, ask)
+                try:
+                    print(f"Angel One confirms. Exchanges: {await session.exchanges()}")
+                    await update_shares(engine, client)
+                finally:
+                    await log_out(session)
             case "login":
-                ends = await session.login(ask("PIN: "), ask("One-time code: "))
-                print(f"Logged in until {ends.astimezone(INDIA):%d %b %H:%M} India time")
+                await log_in(session, ask)
             case "logout":
-                if await session.logout():
-                    print("Logged out")
-                else:
-                    print(
-                        "The session was removed here, but Angel One did not confirm. "
-                        "It ends at midnight"
-                    )
+                await log_out(session)
             case "status":
                 ends = (await session.tokens()).expires_at
                 print(f"Logged in until {ends.astimezone(INDIA):%d %b %H:%M} India time")
                 if args.check:
                     print(f"Angel One confirms. Exchanges: {await session.exchanges()}")
             case "sync":
-                content = await client.download_instruments()
-                result = await sync_instruments(
-                    engine, content, same=args.same, different=args.different
-                )
-                print(
-                    f"{result.total} shares: {result.added} added, {result.changed} changed, "
-                    f"{len(result.gone)} gone"
-                )
-                if result.followed_gone:
-                    print(f"No longer listed but followed: {', '.join(result.followed_gone)}")
+                await update_shares(engine, client, args.same, args.different)
     finally:
         await client.close()
 

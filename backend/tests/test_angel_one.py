@@ -608,7 +608,32 @@ async def test_a_day_at_the_command_line(command):
     assert "0: SHARE0 is now listed as RENAMED" in stopped and "--same" in stopped
 
 
-@pytest.mark.parametrize("arguments", [["login"], ["logout"], ["sync"], ["status", "--check"]])
+async def test_check_does_everything_in_one_go(command, execute):
+    shares = file(*(share(n, f"SHARE{n}") for n in range(600)))
+    fake = FakeAngelOne(INSTRUMENTS=httpx.Response(200, content=shares))
+    output, stopped = await command("check", fake=fake)
+    assert stopped is None and "600 added" in output and output.endswith("Logged out\n")
+    assert fake.names == ["LOGIN", "PROFILE", "INSTRUMENTS", "LOGOUT"]
+
+
+@pytest.mark.parametrize("broken", ["PROFILE", "INSTRUMENTS"])
+async def test_check_logs_out_even_when_a_step_fails(command, execute, broken):
+    fake = FakeAngelOne(**({"INSTRUMENTS": httpx.Response(200, content=b"[]")}
+                           | {broken: httpx.Response(500)}))  # fmt: skip
+    output, stopped = await command("check", fake=fake)
+    assert "Stopped" in stopped and output.endswith("Logged out\n")
+    assert await execute("SELECT * FROM provider_sessions") == []
+
+
+async def test_check_stops_after_one_refused_login(command):
+    fake = FakeAngelOne(LOGIN=refused("AB1007"))
+    _, stopped = await command("check", fake=fake)
+    assert "AB1007" in stopped and fake.names == ["LOGIN"]
+
+
+@pytest.mark.parametrize(
+    "arguments", [["check"], ["login"], ["logout"], ["sync"], ["status", "--check"]]
+)
 async def test_nothing_is_sent_until_live_use_is_switched_on(command, monkeypatch, arguments):
     monkeypatch.setenv("ANGEL_ONE_LIVE_ENABLED", "false")
     fake = FakeAngelOne()

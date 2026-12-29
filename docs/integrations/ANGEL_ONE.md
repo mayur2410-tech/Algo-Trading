@@ -123,6 +123,7 @@ Each starts with `docker compose run --rm angel-one`.
 | Command | Does |
 |---|---|
 | `new-key` | Prints an encryption key for `.env` |
+| `check` | Logs in, updates the shares and logs out, asking only for the PIN and one-time code |
 | `login` / `logout` | Starts or ends today's session |
 | `status` | Shows whether there is a session; `--check` also asks Angel One |
 | `sync` | Updates the list of NSE shares |
@@ -138,7 +139,7 @@ Each starts with `docker compose run --rm angel-one`.
 ### Live check (approved 2026-12-29, not finished)
 1. Done: the owner allowed live credentials for market data login only.
 2. The owner creates the API key, preferably without a static IP, and fills in the `ANGEL_ONE_*` lines of `.env`. Never in chat.
-3. Set `ANGEL_ONE_LIVE_ENABLED=true`, then run `login`, `status --check`, `sync` and `logout`.
+3. Set `ANGEL_ONE_LIVE_ENABLED=true`, then run `check`.
 4. Compare with these assumptions, which the documentation does not settle:
    - shares are marked `NSE` or `nse_cm` and end in `-EQ`;
    - `tick_size` is in paise, and every share has `is_cas_enabled`;
