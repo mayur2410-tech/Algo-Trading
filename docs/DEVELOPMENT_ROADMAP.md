@@ -51,11 +51,20 @@ Start with a private, paper-only environment and synthetic fixtures. Confirm per
 
 **Goal:** trustworthy candle and snapshot data. See integrations/ANGEL_ONE.md.
 
+Each subphase needs its own owner approval.
+
+| Subphase | Scope | Status |
+|---|---|---|
+| 1A | Provider abstraction, normalized candles, synthetic provider | NOT STARTED, planning |
+| 1B | Angel One authentication and instrument master | NOT STARTED, needs owner API documentation |
+| 1C | Historical candle API, storage and timeframe aggregation | NOT STARTED |
+| 1D | Live WebSocket, candle reconciliation and recovery | NOT STARTED, needs owner API documentation |
+
 ### 1A. Provider contract and fixtures
 - Define provider interface for session, instruments, historical candles, subscriptions and health.
 - Implement synthetic provider and deterministic fixtures first; support offline tests without API rate constraints.
 - Model normalized candles/snapshots, source, timestamps, market session, validation errors and data quality.
-- Define storage/indexes, idempotent upsert and query ranges.
+- Define the market session model (hours, holidays, special sessions) that candles are validated against.
 
 ### 1B. Angel One session and instrument mapping
 - Use the verified authentication/session documentation. Secure credentials and tokens; never log secrets.
@@ -64,6 +73,7 @@ Start with a private, paper-only environment and synthetic fixtures. Confirm per
 - Support a small authorized watchlist first.
 
 ### 1C. Historical candles
+- Define storage/indexes, idempotent upsert and query ranges.
 - Retrieve 1-minute OHLCV, initial small date range, validate actual input/output contract.
 - Chunk date windows to provider limits; respect quotas; distinguish no trades, missing data, invalid instrument and API failure.
 - Persist source/quality metadata, return ordered paginated results; detect gaps; support idempotent repeat backfill.
