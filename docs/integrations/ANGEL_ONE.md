@@ -3,7 +3,7 @@
 ## Purpose and boundary
 Angel One is the proposed provider for accurate historical intraday OHLCV and authorized market data during private development/testing. It is not the paper broker. No real order APIs or credentials required for paper MVP. Do not assume personal account data can be displayed/redistributed to SaaS customers or used for public simulation; verify permitted collection, retention, display, AI processing and usage first.
 
-## Facts supplied by the owner
+## Historical candle API
 Historical API provides candles for stocks, indices and other instruments using the exchange parameter. Both endpoints below were supplied in the discussion and also appear in Angel One docs; verify current API contract before implementing.
 
 | Network | Historical candle endpoint |
@@ -11,7 +11,7 @@ Historical API provides candles for stocks, indices and other instruments using 
 | IPv4 only | https://apiconnect.angelone.in/rest/secure/angelbroking/historical/v1/getCandleData |
 | IPv4/IPv6 | https://apiconnect-v2.angelone.in/rest/secure/angelbroking/historical/v1/getCandleData |
 
-Method: POST. Exact request/response, auth headers, rate limits, date formatting and token lifecycle not supplied in full yet.
+Method: POST. See [Findings from the official documentation](#findings-from-the-official-documentation) for the request, response, limits and login.
 
 ### Exchange constants
 | Value | Segment |
@@ -56,14 +56,64 @@ The docs describe authenticated connection, subscribe/unsubscribe, heartbeat and
 
 WebSocket feed updates may not contain every exchange trade. Do not conflate quote, LTP, cumulative day volume, day high/low and true individual minute OHLCV. Confirm feed mode; reconcile local bars with provider historical final bars. Recover missing bars, deduplicate and classify late updates. Stop/flag stale evaluations.
 
-## Required documentation for Phase 1 (owner to provide before API coding)
-- [ ] Current SmartAPI authentication and session generation, refresh/expiry and required headers (redacted).
-- [ ] Complete historical candle API sample request and raw response; exact timestamp/timezone, volume and error semantics.
-- [ ] Maximum days per interval/date-query and API rate limits, quotas and retry rules.
-- [ ] Instrument master endpoint/sample JSON, mapping fields, segment/series, precision and token updates.
-- [ ] WebSocket v2 authentication, subscribe/unsubscribe request examples, mode/payload schema (binary definitions), heartbeat, reconnect and quotas.
-- [ ] Market-data permissions / account entitlement and allowed private development use.
-- [ ] Sample authorized small instrument set and test windows; no real credentials included.
+## Findings from the official documentation
+All 20 pages under https://smartapi.angelone.in/docs were read on 2026-12-29. **Nothing here has been tested against the API.** No login was made. Recheck before 1B.
+
+### Size of the API
+37 REST endpoints, 2 WebSocket feeds (live prices, order status) and 1 daily instrument file. Paper trading needs only login, tokens, logout, historical candles, live quotes, the instrument file and the price feed.
+
+### Login
+- `POST /rest/auth/angelbroking/user/v1/loginByPassword` with client code, PIN and TOTP returns `jwtToken`, `refreshToken` and `feedToken`. The session lasts until midnight, so login is needed every trading day.
+- `POST /rest/auth/angelbroking/jwt/v1/generateTokens` exchanges the refresh token for new tokens.
+- Requests carry `Authorization: Bearer`, `X-PrivateKey` (API key), `X-UserType: USER`, `X-SourceID: WEB`, `X-ClientLocalIP`, `X-ClientPublicIP` and `X-MACAddress`.
+- `AG8001` invalid token, `AG8002` expired token, `AG8003` missing token, `AB8050`/`AB8051` invalid/expired refresh token.
+
+### Rate limits (REST limits are per client code)
+
+| Call | Per second | Per minute | Per hour |
+|---|---|---|---|
+| Historical candles | 2 | 40 | 2,000 |
+| Live quote (up to 50 symbols) | 10, but its own page says 1 | 500 | 5,000 |
+| Login | 1 | - | - |
+| Token refresh | 1 | - | 1,000 |
+
+Going over returns HTTP 403, not 429. Use 1 per second for quotes until tested.
+
+### Historical candles
+- Body: `exchange`, `symboltoken`, `interval`, `fromdate`, `todate` as `yyyy-MM-dd HH:mm`.
+- Each row is `[timestamp with +05:30, open, high, low, close, volume]`. Prices are JSON numbers: parse them as decimals, never floats.
+- Longest range per request, in days: 1m 30; 3m 60; 5m and 10m 100; 15m and 30m 200; 1h 400; 1d 2,000.
+- **There is no revision number.** If a later answer differs, nothing in it says which is right. 1D must decide when a second reading counts as a correction.
+
+### Live prices (WebSocket 2.0)
+- 3 connections per client code, 1,000 token/mode subscriptions per connection, a text `ping` every 30 seconds.
+- Binary, little-endian. Prices are integers in paise. Modes: LTP 51 bytes, Quote 123, Snap Quote 379.
+- Volume is cumulative for the day. The feed sends snapshots, not every trade, so candles built from it stay provisional.
+
+### Instrument file
+One daily JSON file with `token`, `symbol`, `name`, `lotsize`, `tick_size`, `exch_seg` and `is_cas_enabled`. The sample tick size is `5.000000`, which appears to be paise. The page calls the file CSV but shows JSON.
+
+### Closing auction changed normal trading hours
+From 3 August 2026, eligible stocks stopped normal trading at 15:15. From 7 December 2026 it is 15:30 again, with the auction from 15:30 to 15:40. `is_cas_enabled` gives only today's eligibility, not its history. The August date came from news reports; confirm both against NSE circulars before building the real calendar.
+
+### What this means for trading 09:30 to 14:00
+- Log in before 09:15. Load earlier days first, collect from 09:15 and take no entries before 09:30.
+- Confirming every stock every minute allows at most 33 stocks (2,000 per hour). Start with 20 to 30.
+- Paper positions still open at 14:00 need a rule from the owner.
+
+### Not settled by the documentation
+- **Candle delay.** No figure is given. Forum users report from about 5 seconds to over a minute. Measure it in 1B; the importer currently waits 2 minutes.
+- **Permission** to store the data, show it to other users or send it to an AI provider. Get this in writing before any use beyond private testing.
+- Whether historical candles include auction trades after 15:30, and what is returned for a minute without trades.
+
+## Required documentation for Phase 1
+- [x] Authentication, session lifetime and headers.
+- [x] Historical candle request, response, range and rate limits.
+- [x] Instrument file location and sample.
+- [x] WebSocket 2.0 protocol, modes and limits.
+- [ ] Market data permission and allowed private development use.
+- [ ] Recorded real responses, with secrets removed, to test against.
+- [ ] The owner's small list of instruments for the first smoke test.
 
 ## Phase 1 acceptance checklist
 - Offline synthetic market data and adapter mock tests run without credentials.
@@ -77,8 +127,11 @@ WebSocket feed updates may not contain every exchange trade. Do not conflate quo
 Angel One may be an execution adapter later. Need current login/auth and order/modify/cancel, fill, position, funds/margin, order event and errors docs, user-level broker authorization and compliance review. Its current notice requires registered static IP for API order execution effective 1 April 2026. Verify at future implementation; do not use any order credentials now.
 
 ## References
-- Historical API documentation (official): https://smartapi.angelone.in/docs/Edis/
-- WebSocket market data (official): https://smartapi.angelone.in/docs/MarketData
+- Historical API (official): https://smartapi.angelone.in/docs/Historical
+- Live quote API (official): https://smartapi.angelone.in/docs/MarketData
+- WebSocket 2.0 (official): https://smartapi.angelone.in/docs/WebSocket2
+- Rate limits (official): https://smartapi.angelone.in/docs/RateLimit
+- Closing auction session (official): https://smartapi.angelone.in/docs/CASDoc
 - Exchange regulation/static IP notice: https://smartapi.angelone.in/exchange-regulations
 - General SmartAPI product info: https://www.angelone.in/knowledge-center/smartapi/detailed-introduction-to-smartapi
 
