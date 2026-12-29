@@ -1,10 +1,13 @@
 {
   "name": "SYNTHETIC test calendar (invented dates, not NSE holidays)",
-  "version": "synthetic-1",
+  "version": "synthetic-2",
   "timezone": "Asia/Kolkata",
   "valid_from": "2026-01-01",
   "valid_to": "2027-12-31",
   "regular": { "open": "09:15", "close": "15:30" },
+  "closing_auction_hours": [
+    { "first": "2026-08-03", "last": "2026-12-06", "open": "09:15", "close": "15:15" }
+  ],
   "holidays": ["2026-06-10", "2026-11-18", "2027-06-09"],
   "special": {
     "2026-06-14": [{ "open": "18:00", "close": "19:00" }],

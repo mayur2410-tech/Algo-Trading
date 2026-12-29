@@ -9,6 +9,8 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.market_data.models import Instrument
+
 MINUTE = timedelta(minutes=1)
 
 
@@ -38,6 +40,13 @@ class Window(BaseModel):
         return self
 
 
+class DatedWindow(Window):
+    """Hours that applied from `first` to `last`, both included."""
+
+    first: date
+    last: date
+
+
 class SessionCalendar(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -50,6 +59,9 @@ class SessionCalendar(BaseModel):
     holidays: frozenset[date] = frozenset()
     # Replaces the normal rule for that date, including on weekends and holidays.
     special: dict[date, Annotated[list[Window], Field(min_length=1)]] = {}
+    # Periods when closing-auction instruments stopped normal trading at another time.
+    closing_auction_hours: tuple[DatedWindow, ...] = ()
+    closing_auction: bool = False  # which kind of instrument this copy describes
 
     @model_validator(mode="after")
     def check(self) -> Self:
@@ -60,7 +72,22 @@ class SessionCalendar(BaseModel):
         for windows in self.special.values():
             if any(a.close > b.open for a, b in pairwise(windows)):
                 raise ValueError("Special sessions must be in order and not overlap")
+        if any(period.first > period.last for period in self.closing_auction_hours) or any(
+            a.last >= b.first for a, b in pairwise(self.closing_auction_hours)
+        ):
+            raise ValueError("Closing auction periods must be in order and not overlap")
         return self
+
+    def for_instrument(self, instrument: Instrument) -> Self:
+        """The calendar to check this instrument's candles against."""
+        return self.model_copy(update={"closing_auction": instrument.closing_auction})
+
+    def _normal_hours(self, day: date) -> Window:
+        if self.closing_auction:
+            for period in self.closing_auction_hours:
+                if period.first <= day <= period.last:
+                    return period
+        return self.regular
 
     def local_date(self, instant: datetime) -> date:
         if instant.tzinfo is None:
@@ -75,7 +102,7 @@ class SessionCalendar(BaseModel):
         elif day.weekday() >= 5 or day in self.holidays:
             return ()
         else:
-            windows = [self.regular]
+            windows = [self._normal_hours(day)]
         zone = ZoneInfo(self.timezone)
         return tuple(
             Session(
@@ -98,14 +125,17 @@ class SessionCalendar(BaseModel):
 
     def minutes_between(self, start: datetime, end: datetime) -> Iterator[datetime]:
         """Open times of every tradable minute with start <= open time < end."""
-        day, last = self.local_date(start), self.local_date(end)
-        while day <= last:
-            # An end at local midnight touches a new date without needing any of its minutes.
-            if day == last and end == datetime.combine(day, time(), ZoneInfo(self.timezone)):
-                return
+        for day in self.days_between(start, end):
             for minute in self.minutes_on(day):
                 if start <= minute < end:
                     yield minute
+
+    def days_between(self, start: datetime, end: datetime) -> Iterator[date]:
+        """Local dates touched by the range, trading days or not."""
+        # The end is exclusive, so an end at local midnight does not touch the new date.
+        day, last = self.local_date(start), self.local_date(end - timedelta.resolution)
+        while day <= last:
+            yield day
             day += timedelta(days=1)
 
 

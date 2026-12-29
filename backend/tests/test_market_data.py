@@ -73,7 +73,8 @@ def test_times_are_normalized_to_utc():
         ({"close_time": "2026-12-29T03:50:00Z"}, "wrong_duration"),
         ({"revision": 2}, "revision_mismatch"),
         ({"status": "corrected"}, "revision_mismatch"),
-        ({"timeframe": "5m"}, "enum"),
+        ({"timeframe": "2m"}, "enum"),
+        ({"timeframe": "5m"}, "wrong_duration"),
         ({"surprise": 1}, "extra_forbidden"),
     ],
 )

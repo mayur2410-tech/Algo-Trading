@@ -97,11 +97,17 @@ class MarketDataProvider(Protocol):
 async def load_history(
     provider: MarketDataProvider,
     calendar: SessionCalendar,
-    instrument_id: str,
+    instrument: Instrument,
     timeframe: Timeframe,
     start: datetime,
     end: datetime,
 ) -> CheckedSeries:
-    """Fetch history and check it. Minutes that have not closed yet are reported missing."""
-    candles = await provider.fetch_candles(instrument_id, timeframe, start, end)
-    return check_series(candles, calendar, start, end)
+    """Fetch history and check it against the instrument's own trading hours.
+
+    Minutes that have not closed yet are reported missing.
+    """
+    candles = await provider.fetch_candles(instrument.id, timeframe, start, end)
+    expected = (instrument.id, timeframe, provider.source)
+    if any((c.instrument_id, c.timeframe, c.source) != expected for c in candles):
+        raise ValueError("the provider returned candles for something else")
+    return check_series(candles, calendar.for_instrument(instrument), start, end)

@@ -25,11 +25,20 @@ class Exchange(StrEnum):
 
 
 class Timeframe(StrEnum):
+    """Only 1m is fetched and stored. The others are built from it on request."""
+
     M1 = "1m"
+    M3 = "3m"
+    M5 = "5m"
+    M10 = "10m"
+    M15 = "15m"
+    M30 = "30m"
+    H1 = "1h"
 
     @property
     def duration(self) -> timedelta:
-        return {Timeframe.M1: timedelta(minutes=1)}[self]
+        minutes = 60 if self is Timeframe.H1 else int(self.value.removesuffix("m"))
+        return timedelta(minutes=minutes)
 
 
 class CandleStatus(StrEnum):
@@ -61,6 +70,7 @@ class Instrument(_Record):
     exchange: Exchange
     tick_size: Price
     lot_size: Annotated[StrictInt, Field(ge=1)] = 1
+    closing_auction: bool = False  # may have different closing hours; see SessionCalendar
     source: Identifier
 
 

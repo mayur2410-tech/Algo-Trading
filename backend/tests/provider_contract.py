@@ -65,9 +65,7 @@ class ProviderContract:
 
     async def test_history_is_complete_labelled_and_in_utc(self, provider, case):
         instrument = (await provider.list_instruments())[0]
-        series = await load_history(
-            provider, case.calendar, instrument.id, M1, case.start, case.end
-        )
+        series = await load_history(provider, case.calendar, instrument, M1, case.start, case.end)
         assert series.complete and series.issues == ()
         assert len(series.candles) == len(list(case.calendar.minutes_between(case.start, case.end)))
         for candle in series.candles:

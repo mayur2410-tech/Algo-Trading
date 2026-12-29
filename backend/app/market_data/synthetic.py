@@ -45,8 +45,9 @@ INSTRUMENTS = tuple(
         exchange=Exchange.NSE,
         tick_size=TICK,
         source=SOURCE,
+        closing_auction=index % 2 == 0,
     )
-    for name in _NAMES
+    for index, name in enumerate(_NAMES)
 )
 # Opening price level in ticks: 100.00, 250.00, 400.00 and so on.
 _BASE_TICKS = {item.id: 2_000 + 3_000 * index for index, item in enumerate(INSTRUMENTS)}
@@ -127,6 +128,7 @@ class SyntheticProvider:
         faults: Faults | None = None,
     ) -> None:
         self._calendar = calendar
+        calendars = {item.id: calendar.for_instrument(item) for item in INSTRUMENTS}
         self._clock = clock
         self._faults = faults or Faults()
         self._state = ConnectionState.DISCONNECTED
@@ -137,7 +139,9 @@ class SyntheticProvider:
         self._updates = 0
         self._has_disconnected = False
         self._day = lru_cache(maxsize=256)(
-            lambda instrument_id, day: _build_day(seed, instrument_id, day, calendar)
+            lambda instrument_id, day: _build_day(
+                seed, instrument_id, day, calendars[instrument_id]
+            )
         )
 
     async def connect(self) -> None:
@@ -163,6 +167,8 @@ class SyntheticProvider:
         self._require_known([instrument_id])
         if start.tzinfo is None or end.tzinfo is None or start >= end:
             raise InvalidRequest("start must be before end, and both need a time zone")
+        if timeframe is not Timeframe.M1:
+            raise InvalidRequest("only 1m candles are available")
 
         found: list[Candle] = []
         now, faults = self._clock.now(), self._faults
@@ -204,11 +210,14 @@ class SyntheticProvider:
         day = self._calendar.local_date(started)
         delayed: list[Candle] = []
         while day <= self._calendar.valid_to:
-            days = [(item, self._day(item, day)) for item in instrument_ids]
-            for index, minute in enumerate(self._calendar.minutes_on(day)):
+            # Instruments can close at different times, so not all have a bar every minute.
+            minutes: dict[datetime, list[tuple[str, _Bar]]] = {}
+            for item in instrument_ids:
+                for bar in self._day(item, day):
+                    minutes.setdefault(bar.open_time, []).append((item, bar))
+            for minute, bars in sorted(minutes.items()):
                 if minute < started:
                     continue
-                bars = [(item, bars[index]) for item, bars in days]
                 for step in range(3):
                     await self._clock.sleep_until(minute + timedelta(seconds=20 * step))
                     for item, bar in bars:

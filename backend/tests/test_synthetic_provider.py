@@ -85,9 +85,11 @@ async def test_every_instrument_is_clean_over_weekends_and_special_days():
     start = datetime(2026, 11, 16, tzinfo=UTC)
     end = start + timedelta(days=7)
     for item in INSTRUMENTS:
-        series = await load_history(provider, CALENDAR, item.id, M1, start, end)
+        series = await load_history(provider, CALENDAR, item, M1, start, end)
         # Mon, Tue, Thu and Fri; Wednesday is a holiday; Saturday has 45 + 60 minutes.
-        assert series.issues == () and len(series.candles) == 4 * 375 + 105
+        # Closing-auction instruments stopped at 15:15 on normal days in this period.
+        normal = 360 if item.closing_auction else 375
+        assert series.issues == () and len(series.candles) == 4 * normal + 105
         assert all(price % item.tick_size == 0 for c in series.candles for price in (c.high, c.low))
 
 
@@ -96,7 +98,7 @@ async def test_history_faults_are_reported():
     provider = await connected(
         missing=frozenset({gap}), duplicated=frozenset({twice}), corrected=frozenset({fixed})
     )
-    series = await load_history(provider, CALENDAR, ALPHA, M1, DAY, DAY_END)
+    series = await load_history(provider, CALENDAR, INSTRUMENTS[0], M1, DAY, DAY_END)
     assert [(i.code, i.open_time) for i in series.issues] == [
         (IssueCode.MISSING, gap),
         (IssueCode.DUPLICATE, twice),
