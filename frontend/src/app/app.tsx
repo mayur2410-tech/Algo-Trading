@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { LoadError, Loading } from '@/components/feedback'
@@ -7,6 +7,9 @@ import { createQueryClient, CurrentUserContext, useMe } from '@/features/auth/se
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
 import { SettingsPage } from '@/features/settings/settings-page'
 import { AppLayout } from './layout'
+
+// Loaded on demand: the chart library is large.
+const MarketsPage = lazy(() => import('@/features/markets/markets-page').then((page) => ({ default: page.MarketsPage })))
 
 function SessionGate({ allow }: { allow: 'guest' | 'user' }) {
   const me = useMe()
@@ -50,6 +53,14 @@ export function App() {
         <Route element={<SessionGate allow="user" />}>
           <Route element={<AppLayout />}>
             <Route index element={<DashboardPage />} />
+            <Route
+              path="/markets"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <MarketsPage />
+                </Suspense>
+              }
+            />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

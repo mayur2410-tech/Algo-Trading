@@ -11,7 +11,7 @@ export const NAVIGATION: { heading?: string; items: NavItem[] }[] = [
   {
     heading: 'Market',
     items: [
-      { label: 'Market watch', icon: ChartCandlestick, phase: 2 },
+      { label: 'Markets', icon: ChartCandlestick, to: '/markets' },
       { label: 'Market research', icon: Newspaper, phase: 2 },
       { label: 'Scanner', icon: ScanSearch, phase: 4 },
     ],

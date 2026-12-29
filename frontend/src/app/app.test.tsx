@@ -90,7 +90,7 @@ test('future modules are disabled and health is shown as reported', async () => 
   open('/')
   const nav = await screen.findByRole('navigation', { name: 'Main' })
   const active = within(nav).getAllByRole('link').filter((link) => link.getAttribute('aria-disabled') !== 'true')
-  expect(active.map((link) => link.textContent)).toEqual(['Dashboard', 'Settings'])
+  expect(active.map((link) => link.textContent)).toEqual(['Dashboard', 'Markets', 'Settings'])
   expect(await screen.findByText('Unavailable')).toBeInTheDocument()
   await waitFor(() => expect(document.documentElement).toHaveClass('dark'))
 })
