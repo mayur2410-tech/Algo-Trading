@@ -1,6 +1,6 @@
 # Local Setup and Development
 
-Phase 0 needs no provider credentials and makes no external data calls at runtime.
+The platform needs no provider credentials and makes no external data calls at runtime.
 
 ## Requirements
 - Docker with Compose v2
@@ -38,6 +38,7 @@ If a port is taken, change it in `.env`.
 | Stop, keep data | `docker compose down` |
 | Stop and **delete all local data** | `docker compose down -v` |
 | Apply migrations by hand | `docker compose run --rm migrate` |
+| Import test candles | See [Importing](MARKET_DATA.md#importing) |
 
 ## Checks
 
@@ -70,7 +71,7 @@ docker compose run --rm --build -e POSTGRES_DB=algo -v ./backend:/app test alemb
 | `db/` | Models and engine |
 | `auth/` | Registration, login, sessions |
 | `tenancy/` | Verified caller identity and tenant-scoped repositories |
-| `market_data/` | Candle format, sessions, provider interface, synthetic provider ([guide](MARKET_DATA.md)) |
+| `market_data/` | Candle format, sessions, providers, import, storage and larger timeframes ([guide](MARKET_DATA.md)) |
 | `api/` | Routes, request/response schemas, dependencies |
 
 ## Rules new code must keep

@@ -1,6 +1,6 @@
 # Algo Trading Platform
 
-A private, paper-only algorithmic trading research platform for Indian equities. **Phase 0 (foundation) is built:** accounts, sessions, tenant isolation and the app shell. Phase 1A adds the internal market data contracts and an offline synthetic provider, with nothing visible in the app yet. There is no real market data, strategy, simulation or broker functionality.
+A private, paper-only algorithmic trading research platform for Indian equities. **Phase 0 (foundation) is built:** accounts, sessions, tenant isolation and the app shell. Phases 1A and 1C add candle storage, an import command and a read-only candle API, using invented test data only, with nothing visible in the app yet. There is no real market data, strategy, simulation or broker functionality.
 
 Quick start (details in [Local setup](docs/SETUP.md)):
 
