@@ -1,6 +1,7 @@
 """The daily login. The PIN and one-time code are used once and never stored."""
 
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
@@ -154,8 +155,9 @@ class AngelOneSession:
             data = await self._client.call(Endpoint.PROFILE, jwt=tokens.jwt)
         if not isinstance(data, Mapping):
             raise UnexpectedResponse("the profile answer has an unknown format")
-        known = [name for name in ("NSE", "BSE") if name in str(data.get("exchanges"))]
-        return ", ".join(known) or "none"
+        # Shown as sent: the real names differ from the documented "NSE" and "BSE".
+        names = re.findall(r"[A-Za-z][A-Za-z_]{1,11}", str(data.get("exchanges") or ""))
+        return ", ".join(list(dict.fromkeys(names))[:20]) or "not reported"
 
     async def logout(self) -> bool:
         """Always forgets the session here. False if Angel One did not confirm it ended."""

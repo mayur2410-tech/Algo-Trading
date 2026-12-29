@@ -316,6 +316,17 @@ async def test_an_expired_token_is_refreshed_once(connect):
     assert (tokens.jwt, tokens.expires_at) == ("jwt-SECRET-2", MIDNIGHT)
 
 
+@pytest.mark.parametrize(
+    ("sent", "shown"),
+    [(["nse_cm", "bse_cm"], "nse_cm, bse_cm"), ('[ "NSE", "BSE" ]', "NSE, BSE"),
+     (None, "not reported"), ([], "not reported")],
+)  # fmt: skip
+async def test_exchanges_are_shown_as_sent(connect, sent, shown):
+    session = connect(FakeAngelOne(PROFILE=ok({"exchanges": sent})))
+    await session.login(PIN, CODE)
+    assert await session.exchanges() == shown
+
+
 async def test_a_dead_session_is_forgotten(connect):
     fake = FakeAngelOne(PROFILE=refused("AG8002"), REFRESH=refused("AB8051"))
     session = connect(fake)
@@ -399,6 +410,7 @@ def test_only_nse_shares_are_taken():
             share(6, "X") | {"symbol": "X-BE"},
             share(7, "Nifty 50", exch_seg="NSE") | {"symbol": "Nifty 50"},
             share(8, "DELTA", exch_seg="NSE"),
+            share(9, "011NSETEST"),
             "junk",
         ),
         min_listings=1,

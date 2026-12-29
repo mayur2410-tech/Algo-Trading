@@ -82,6 +82,9 @@ class SyncResult:
     followed_gone: tuple[str, ...]
 
 
+TEST_SYMBOL = f"NSETEST{SERIES}"  # the real file contains exchange test shares
+
+
 def parse_file(content: bytes, *, min_listings: int = MIN_LISTINGS) -> list[Listing]:
     entries = parse_json(content)
     if not isinstance(entries, list):
@@ -92,6 +95,7 @@ def parse_file(content: bytes, *, min_listings: int = MIN_LISTINGS) -> list[List
         if isinstance(entry, dict)
         and entry.get("exch_seg") in SEGMENTS
         and str(entry.get("symbol")).endswith(SERIES)
+        and not str(entry["symbol"]).endswith(TEST_SYMBOL)
     ]
     if len(listings) < min_listings:
         raise UnusableFile(f"only {len(listings)} NSE shares found")
