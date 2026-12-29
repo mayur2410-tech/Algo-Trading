@@ -56,7 +56,7 @@ Each subphase needs its own owner approval.
 | Subphase | Scope | Status |
 |---|---|---|
 | 1A | Provider abstraction, normalized candles, synthetic provider | VERIFIED and accepted by the owner (2026-12-29); see [MARKET_DATA.md](MARKET_DATA.md) |
-| 1B | Angel One authentication and instrument master | IN PROGRESS. Offline part verified with made-up responses (2026-12-29); live check NOT STARTED, needs owner approval. See [details](integrations/ANGEL_ONE.md#login-and-stock-list-phase-1b) |
+| 1B | Angel One authentication and instrument master | IN PROGRESS. Offline part verified with made-up responses (2026-12-29); live check approved by the owner, not finished. See [details](integrations/ANGEL_ONE.md#login-and-stock-list-phase-1b) |
 | 1C | Historical candle API, storage and timeframe aggregation | VERIFIED on synthetic data only and accepted by the owner (2026-12-29); see [MARKET_DATA.md](MARKET_DATA.md). Real provider data and the 5-minute comparison need 1B |
 | 1D | Live WebSocket, candle reconciliation and recovery | NOT STARTED, needs 1B |
 

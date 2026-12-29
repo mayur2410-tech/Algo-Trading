@@ -135,8 +135,8 @@ Each starts with `docker compose run --rm angel-one`.
 - A file is refused if an NSE share in it cannot be read, a token or symbol repeats, it has under 500 shares, or over 10% fewer than we hold.
 - Shares missing from the file are marked as no longer listed, never deleted.
 
-### Live check (needs separate approval)
-1. The owner allows live credentials for market data login only.
+### Live check (approved 2026-12-29, not finished)
+1. Done: the owner allowed live credentials for market data login only.
 2. The owner creates the API key, preferably without a static IP, and fills in the `ANGEL_ONE_*` lines of `.env`. Never in chat.
 3. Set `ANGEL_ONE_LIVE_ENABLED=true`, then run `login`, `status --check`, `sync` and `logout`.
 4. Compare with these assumptions, which the documentation does not settle:
